@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>AAACLAN - Control Deck</title>
+  <!-- Huruf "Russo One": dimuat hanya kalau HP ada internet, tidak memperlambat -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" media="print" onload="this.media='all'">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { overscroll-behavior: none; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #0c0c0c;
+      color: #fafafa;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px;
+      gap: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    button { touch-action: none; font-family: inherit; }
+
+    /* =====================================================
+       TEMA "GAME BALAP" (desain N)
+       Warna utama (kuning) bisa diganti di --aksen
+       ===================================================== */
+    :root {
+      --aksen: #facc15;
+      --panel: #141414;
+      --panel2: #1a1a1a;
+      --redup: #a3a3a3;
+      --lengan: #38bdf8;
+      --capit: #fb923c;
+      --judul: 'Russo One', 'Arial Black', 'Segoe UI Black', Impact, sans-serif;
+    }
+
+    /* ----- Bar atas ----- */
+    .topbar { display: flex; align-items: center; gap: 6px; height: 34px; flex-shrink: 0; }
+    .tb-box {
+      display: flex; align-items: center; gap: 6px; height: 100%;
+      padding: 0 9px; background: var(--panel2); border-radius: 8px; white-space: nowrap;
+    }
+    .brand-box { gap: 7px; }
+    .brand { font-family: var(--judul); font-size: 14px; letter-spacing: 2px; color: var(--aksen); }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; transition: all 0.3s; }
+    .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .status-dot.offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .conn-text { font-size: 9px; font-weight: 700; color: var(--redup); letter-spacing: 0.5px; }
+    .tb-spacer { flex: 1; }
+    .pill-label { font-size: 9px; color: var(--redup); font-weight: 700; letter-spacing: 0.5px; }
+    .suhu-val { font-size: 13px; font-weight: 800; color: var(--aksen); font-variant-numeric: tabular-nums; }
+    .val-warn { color: #f87171 !important; }
+    .waktu-val { font-size: 11px; font-weight: 700; color: #fafafa; font-variant-numeric: tabular-nums; }
+    .btn-sync, .btn-log {
+      height: 22px; padding: 0 8px; border-radius: 6px; border: none;
+      color: #fff; font-size: 10px; font-weight: 800; cursor: pointer;
+    }
+    .btn-sync { background: #0369a1; }
+    .btn-log  { background: #4338ca; }
+    .btn-sync:active, .btn-log:active { filter: brightness(1.3); }
+
+    /* ----- Area utama ----- */
+    .main-deck {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px;
+    }
+
+    /* ----- Tombol gerak (besar) ----- */
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 10px; min-height: 0;
+    }
+    .btn-nav {
+      border-radius: 10px; border: none; border-top: 1px solid #3d3d3d;
+      background: linear-gradient(180deg, #2a2a2a, #1a1a1a);
+      color: #fafafa; box-shadow: 0 4px 0 #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-family: var(--judul); font-size: 13px; letter-spacing: 1px;
+      transition: transform 0.05s;
+    }
+    .btn-nav svg { width: 38px; height: 38px; }
+    .btn-nav.pressed {
+      background: var(--aksen); color: #0c0c0c; border-top-color: var(--aksen);
+      transform: translateY(3px); box-shadow: 0 1px 0 #000, 0 0 18px var(--aksen);
+    }
+    .btn-stop {
+      border-radius: 10px; border: none; background: #dc2626; color: #fff;
+      font-family: var(--judul); font-size: 18px; letter-spacing: 1px;
+      box-shadow: 0 4px 0 #7f1d1d;
+    }
+    .btn-stop:active { transform: translateY(3px); box-shadow: 0 1px 0 #7f1d1d, 0 0 18px rgba(239,68,68,0.8); }
+
+    /* ----- Panel kanan ----- */
+    .gb-panel {
+      background: var(--panel); border-radius: 12px; border-left: 3px solid var(--aksen);
+      padding: 7px 10px 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0;
+    }
+    .gb-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 9px; font-weight: 800; letter-spacing: 1px; color: var(--redup);
+    }
+    .panel-sub { color: var(--redup); }
+    .panel-sub.live { color: var(--aksen); }
+
+    .module-box { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+    .module-label { display: flex; justify-content: space-between; align-items: baseline; }
+    .module-label .nama { font-family: var(--judul); font-size: 12px; letter-spacing: 1px; color: #fafafa; }
+    .sl-hint { font-family: 'Segoe UI', Roboto, sans-serif; font-size: 9px; font-weight: 600; color: var(--redup); letter-spacing: 0; }
+    .sl-val { font-family: var(--judul); font-size: 14px; font-variant-numeric: tabular-nums; }
+    #val-lengan { color: var(--lengan); }
+    #val-capit { color: var(--capit); }
+
+    .sl-row { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 6px; }
+    .btn-step {
+      width: 54px; flex-shrink: 0; border-radius: 8px; border: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      font-size: 9px; font-weight: 800; color: #fafafa; background: #262626;
+    }
+    .btn-step b { font-size: 16px; line-height: 1; }
+    .btn-step small { font-size: 8px; font-weight: 800; letter-spacing: 0.5px; }
+    .btn-step.naik    { background: var(--lengan); color: #0a0a12; }
+    .btn-step.kencang { background: var(--capit);  color: #0a0a12; }
+    .btn-step.tekan { filter: brightness(1.35); transform: scale(0.95); }
+
+    /* Slider menyamping (lebar pegangan harus 34px, dipakai di hitungan JS) */
+    .slider {
+      flex: 1; min-width: 0; position: relative;
+      border-radius: 8px; background: #0c0c0c; overflow: hidden;
+      touch-action: none; cursor: pointer;
+    }
+    .sl-fill { position: absolute; top: 0; bottom: 0; left: 0; right: 50%; opacity: 0.3; }
+    .sl-thumb {
+      position: absolute; top: 5px; bottom: 5px; left: 50%;
+      width: 34px; margin-left: -17px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sl-thumb::before { content: ''; width: 3px; height: 45%; border-radius: 2px; background: rgba(0,0,0,0.45); }
+    .slider.lengan .sl-fill, .slider.lengan .sl-thumb { background: var(--lengan); }
+    .slider.capit  .sl-fill, .slider.capit  .sl-thumb { background: var(--capit); }
+    .slider.lengan .sl-thumb { box-shadow: 0 0 12px var(--lengan); }
+    .slider.capit  .sl-thumb { box-shadow: 0 0 12px var(--capit); }
+    .slider.aktif { outline: 2px solid #fafafa; }
+    .slider.aktif .sl-thumb { filter: brightness(1.25); }
+
+    /* ----- Gear (kecepatan) ----- */
+    .speed-row {
+      display: flex; align-items: center; gap: 4px; padding: 3px;
+      background: #0c0c0c; border-radius: 8px; flex-shrink: 0;
+    }
+    .speed-label { font-family: var(--judul); font-size: 10px; color: var(--redup); padding: 0 6px; letter-spacing: 1px; }
+    .btn-speed {
+      flex: 1; height: 34px; border-radius: 6px; border: none;
+      background: #1f1f1f; color: #d4d4d4;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn-speed b { font-family: var(--judul); font-size: 16px; font-weight: 400; }
+    .btn-speed small { font-family: var(--judul); font-size: 9px; }
+    .btn-speed.active { background: var(--aksen); color: #0c0c0c; }
+
+    /* ===== SD & Log ===== */
+    .sd-val { font-size: 12px; font-weight: 800; color: #94a3b8; }
+    .sd-val.ok { color: #34d399; }
+    .sd-val.err { color: #f87171; }
+    @media (max-width: 900px) { .conn-text { display: none; } }
+    .fb-val { font-size: 11px; font-weight: 800; color: #94a3b8; font-variant-numeric: tabular-nums; }
+    .fb-val.ok   { color: #34d399; }
+    .fb-val.warn { color: #fbbf24; }
+    .fb-val.err  { color: #f87171; }
+    .file-val { font-size: 12px; font-weight: 800; color: #a5b4fc; font-variant-numeric: tabular-nums; }
+    .btn-log {
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      color: #fff; border: 1px solid rgba(165, 180, 252, 0.4);
+      border-radius: 6px; font-size: 10px; font-weight: 700;
+      padding: 3px 9px; cursor: pointer;
+    }
+    #log-box {
+      display: none; position: fixed; inset: 0;
+      background: rgba(5, 8, 15, 0.85);
+      z-index: 100;
+      justify-content: center; align-items: center;
+      padding: 12px;
+    }
+    #log-box.show { display: flex; }
+    .log-card {
+      width: min(100%, 720px); height: 100%;
+      background: #111a2b;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-radius: 14px;
+      display: flex; flex-direction: column;
+      padding: 8px 12px; gap: 6px;
+    }
+    .log-head { display: flex; align-items: center; gap: 8px; }
+    .log-title { font-size: 12px; font-weight: 800; color: #a5b4fc; letter-spacing: 1px; flex: 1; }
+    .log-btn {
+      border: 1px solid rgba(148,163,184,0.3); background: #1a2436; color: #e2e8f0;
+      border-radius: 6px; font-size: 10px; font-weight: 700; padding: 4px 10px;
+    }
+    .log-btn.close { background: #b91c1c; border-color: #fca5a5; }
+    #log-list {
+      flex: 1; overflow-y: auto;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 11px; line-height: 1.6; color: #cbd5e1;
+      background: #0a1020; border-radius: 8px; padding: 6px 10px;
+      user-select: text; -webkit-user-select: text;
+    }
+    #log-list div { border-bottom: 1px solid rgba(148,163,184,0.08); white-space: nowrap; }
+    #log-list div:first-child { color: #fde047; }
+
+    /* ===== Kalibrasi ===== */
+    .btn-kal {
+      margin-left: 8px;
+      background: #1a2436; color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 6px; font-size: 9px; font-weight: 800; letter-spacing: 0.5px;
+      padding: 3px 8px;
+    }
+    #kal-box {
+      display: none; position: fixed; inset: 0;
+      background: rgba(5, 8, 15, 0.9); z-index: 110;
+      justify-content: center; align-items: center; padding: 10px;
+    }
+    #kal-box.show { display: flex; }
+    .kal-card {
+      width: min(100%, 760px); height: 100%;
+      background: #111a2b; border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 14px; padding: 8px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kal-head { display: flex; align-items: center; gap: 8px; }
+    .kal-title { flex: 1; font-size: 12px; font-weight: 800; color: #fde047; letter-spacing: 1px; }
+    .kal-tip { font-size: 10px; color: #94a3b8; }
+    .kal-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kal-col {
+      background: #0a1020; border: 1px solid rgba(148,163,184,0.15); border-radius: 10px;
+      padding: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .kal-name { display: flex; justify-content: space-between; align-items: baseline; }
+    .kal-name span:first-child { font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 1px; }
+    .kal-deg { font-size: 26px; font-weight: 800; color: #f1f5f9; font-variant-numeric: tabular-nums; }
+    .kal-row { display: flex; align-items: center; gap: 6px; }
+    .kal-row input[type=range] { flex: 1; height: 34px; accent-color: #fde047; touch-action: none; }
+    .kal-step {
+      width: 40px; height: 34px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3);
+      background: #1a2436; color: #e2e8f0; font-size: 16px; font-weight: 800;
+    }
+    .kal-save { display: flex; gap: 6px; }
+    .kal-save button {
+      flex: 1; padding: 8px 0; border-radius: 8px; font-size: 11px; font-weight: 800; color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .sv-a { background: linear-gradient(135deg, #10b981, #047857); }
+    .sv-b { background: linear-gradient(135deg, #f59e0b, #b45309); }
+    .sv-c { background: linear-gradient(135deg, #6366f1, #4338ca); }
+    .kal-now { font-size: 10px; color: #94a3b8; text-align: center; }
+    .kal-now b { color: #e2e8f0; }
+
+    /* ===== Grafik suhu ===== */
+    .pill-suhu { font-family: inherit; color: inherit; cursor: pointer; }
+    .pill-suhu:active { filter: brightness(1.3); }
+    .spark { width: 58px; height: 22px; background: #0a1020; border-radius: 4px; flex-shrink: 0; }
+    #grafik-box {
+      display: none; position: fixed; inset: 0;
+      background: rgba(5, 8, 15, 0.85); z-index: 100;
+      justify-content: center; align-items: center; padding: 10px;
+    }
+    #grafik-box.show { display: flex; }
+    .grafik-card {
+      width: min(100%, 820px); height: 100%;
+      background: #111a2b; border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 14px; padding: 8px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .grafik-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .grafik-title { flex: 1; font-size: 12px; font-weight: 800; color: #6ee7b7; letter-spacing: 1px; }
+    .g-stat { font-size: 11px; color: #94a3b8; }
+    .g-stat b { font-size: 13px; color: #f1f5f9; }
+    .grafik-area { flex: 1; min-height: 0; background: #0a1020; border-radius: 10px; padding: 4px; }
+    #g-svg { width: 100%; height: 100%; display: block; }
+
+    /* ===== Toast ===== */
+    /* ===== Peringatan koneksi putus (bingkai merah satu layar) ===== */
+    #putus-box {
+      display: none; position: fixed; inset: 0; z-index: 90; pointer-events: none;
+      border: 5px solid #ef4444; border-radius: 6px;
+      box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.45);
+      animation: kedip 1s infinite;
+    }
+    #putus-box .pesan {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: #b91c1c; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 1px;
+      padding: 8px 18px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      white-space: nowrap;
+    }
+    body.putus #putus-box { display: block; }
+    @keyframes kedip { 50% { border-color: #7f1d1d; } }
+
+    /* Tombol layar penuh */
+    .btn-full {
+      background: #1a2436; color: #cbd5e1;
+      border: 1px solid rgba(148,163,184,0.3); border-radius: 6px;
+      width: 26px; height: 22px; font-size: 13px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Tombol kalibrasi: tekan-tahan 1 detik */
+    .btn-kal { position: relative; overflow: hidden; }
+    .btn-kal .isi {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: rgba(250, 204, 21, 0.35);
+    }
+    .btn-kal.tahan .isi { width: 100%; transition: width 1s linear; }
+    .btn-kal span { position: relative; }
+
+    #toast {
+      position: fixed; bottom: 12px; left: 50%;
+      transform: translateX(-50%) translateY(40px);
+      background: #10b981; color: #06281e;
+      font-size: 12px; font-weight: 800;
+      padding: 5px 14px; border-radius: 20px;
+      opacity: 0; transition: all 0.25s ease;
+      pointer-events: none; z-index: 50;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== Portrait Warning ===== */
+    #rotate-notice {
+      display: none; position: fixed; inset: 0;
+      background: #090d16; z-index: 999;
+      flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 20px; gap: 10px;
+    }
+    @media (orientation: portrait) { #rotate-notice { display: flex; } }
+    /* ----- Penyesuaian tema game balap untuk tombol-tombol kecil ----- */
+    .btn-kal {
+      margin-left: 0; height: 100%; padding: 0 9px; border-radius: 8px;
+      background: transparent; border: 1px solid rgba(250,204,21,0.5); color: #fde047;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.5px;
+    }
+    .pill-suhu { border: none; color: inherit; }
+    .spark { background: #0c0c0c; }
+    #spark-line { stroke: var(--aksen); }
+    .btn-full {
+      width: 32px; height: 100%; border-radius: 8px; border: none;
+      background: var(--panel2); color: #fafafa; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* Layar HP kecil: bar atas dipadatkan */
+    @media (max-width: 820px) {
+      .topbar { gap: 4px; }
+      .tb-box { padding: 0 6px; gap: 4px; }
+      .brand { font-size: 12px; letter-spacing: 1px; }
+      .pill-label { display: none; }
+      .waktu-val { font-size: 10px; }
+      .btn-kal { padding: 0 6px; font-size: 8px; }
+      .spark { width: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="rotate-notice">
+    <div style="font-size: 40px;">&#128241;&#8635;</div>
+    <div style="font-size: 18px; font-weight: 800; color: #38bdf8;">PUTAR HP KE LANDSCAPE</div>
+    <div style="font-size: 13px; color: #94a3b8;">Aktifkan rotasi layar otomatis untuk membuka konsol AAACLAN.</div>
+  </div>
+
+  <div id="putus-box"><div class="pesan">&#9888; TERPUTUS DARI ROBOT</div></div>
+
+  <div id="toast">Waktu Tersinkron!</div>
+
+  <!-- ===== Jendela Kalibrasi ===== -->
+  <div id="kal-box">
+    <div class="kal-card">
+      <div class="kal-head">
+        <span class="kal-title">KALIBRASI SERVO</span>
+        <span class="kal-tip">Geser pelan. Kalau servo bunyi, mundur sedikit lalu simpan.</span>
+        <button class="log-btn" onclick="resetKal()">RESET</button>
+        <button class="log-btn close" onclick="tutupKal()">SELESAI</button>
+      </div>
+      <div class="kal-cols">
+        <div class="kal-col">
+          <div class="kal-name"><span>LENGAN</span><span class="kal-deg" id="kd-lengan">--&deg;</span></div>
+          <div class="kal-row">
+            <button class="kal-step" onclick="geserKal('lengan', -1)">&minus;</button>
+            <input type="range" id="kr-lengan" min="0" max="180" value="90">
+            <button class="kal-step" onclick="geserKal('lengan', 1)">+</button>
+          </div>
+          <div class="kal-save">
+            <button class="sv-a" onclick="simpanKal('turun', 'lengan')">SIMPAN TURUN</button>
+            <button class="sv-b" onclick="simpanKal('naik', 'lengan')">SIMPAN NAIK</button>
+          </div>
+          <div class="kal-save"><button class="sv-c" onclick="simpanKal('lawal', 'lengan')">SIMPAN POSISI AWAL</button></div>
+          <div class="kal-now">TURUN <b id="kn-lturun">-</b>&deg; &middot; NAIK <b id="kn-lnaik">-</b>&deg; &middot; AWAL <b id="kn-lawal">-</b>&deg;</div>
+        </div>
+        <div class="kal-col">
+          <div class="kal-name"><span>CAPIT</span><span class="kal-deg" id="kd-capit">--&deg;</span></div>
+          <div class="kal-row">
+            <button class="kal-step" onclick="geserKal('capit', -1)">&minus;</button>
+            <input type="range" id="kr-capit" min="0" max="180" value="50">
+            <button class="kal-step" onclick="geserKal('capit', 1)">+</button>
+          </div>
+          <div class="kal-save">
+            <button class="sv-a" onclick="simpanKal('buka', 'capit')">SIMPAN BUKA</button>
+            <button class="sv-b" onclick="simpanKal('tutup', 'capit')">SIMPAN TUTUP</button>
+          </div>
+          <div class="kal-save"><button class="sv-c" onclick="simpanKal('cawal', 'capit')">SIMPAN POSISI AWAL</button></div>
+          <div class="kal-now">BUKA <b id="kn-cbuka">-</b>&deg; &middot; TUTUP <b id="kn-ctutup">-</b>&deg; &middot; AWAL <b id="kn-cawal">-</b>&deg;</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Jendela Log ===== -->
+  <!-- ===== Jendela Grafik Suhu ===== -->
+  <div id="grafik-box">
+    <div class="grafik-card">
+      <div class="grafik-head">
+        <span class="grafik-title">GRAFIK SUHU &middot; 60 DETIK TERAKHIR</span>
+        <span class="g-stat">Sekarang <b id="g-now">--</b></span>
+        <span class="g-stat">Min <b id="g-min" style="color:#7dd3fc">--</b></span>
+        <span class="g-stat">Maks <b id="g-max" style="color:#fca5a5">--</b></span>
+        <span class="g-stat">Rata <b id="g-avg">--</b></span>
+        <button class="log-btn close" onclick="tutupGrafik()">TUTUP</button>
+      </div>
+      <div class="grafik-area">
+        <svg id="g-svg" viewBox="0 0 700 240" role="img" aria-label="Grafik suhu 60 detik terakhir"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div id="log-box">
+    <div class="log-card">
+      <div class="log-head">
+        <span class="log-title">LOG ROBOT (20 TERAKHIR) &middot; FILE <span id="file2">#---</span></span>
+        <span class="pill-label">SD:</span>
+        <span class="sd-val" id="sd2">--</span>
+        <button class="log-btn" onclick="sdUlang()">COBA SD LAGI</button>
+        <button class="log-btn" style="background:#b45309;color:#fff" onclick="gantiWifiRobot()">GANTI WIFI ROBOT</button>
+        <button class="log-btn close" onclick="tutupLog()">TUTUP</button>
+      </div>
+      <div id="log-list">Memuat...</div>
+    </div>
+  </div>
+
+  <!-- ===== Bar Atas ===== -->
+  <div class="topbar">
+    <div class="tb-box brand-box">
+      <div class="status-dot" id="dot"></div>
+      <span class="brand">AAACLAN</span>
+      <span class="conn-text" id="conn">MENYAMBUNG...</span>
+    </div>
+    <button class="tb-box pill-suhu" id="btn-suhu" aria-label="Suhu, ketuk untuk grafik besar">
+      <span class="pill-label">TEMP</span>
+      <span class="suhu-val" id="suhu">--.- &deg;C</span>
+      <svg class="spark" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true">
+        <polyline id="spark-line" points="" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <div class="tb-spacer"></div>
+    <div class="tb-box">
+      <span class="pill-label">SD</span>
+      <span class="sd-val" id="sd">--</span>
+      <span class="file-val" id="file">#---</span>
+      <button class="btn-log" onclick="bukaLog()">LOG</button>
+      <span class="pill-label" style="margin-left:4px">FB</span>
+      <span class="fb-val" id="fb">--</span>
+      <span class="fb-val" id="cp" title="Checkpoint hotspot">CP --</span>
+      <span class="waktu-val" id="waktu" style="margin-left:4px">--/--/---- --:--:--</span>
+      <button class="btn-sync" onclick="syncWaktu(true)">SYNC</button>
+    </div>
+    <button class="btn-kal" id="btn-kal" title="Tekan-tahan 1 detik"><div class="isi"></div><span>KALIBRASI</span></button>
+    <button class="btn-full" id="btn-full" title="Layar penuh" aria-label="Layar penuh">&#x26F6;</button>
+  </div>
+
+  <!-- ===== Area Utama ===== -->
+  <div class="main-deck">
+
+    <!-- Kiri: tombol gerak (paling besar, prioritas lomba) -->
+    <div class="dpad-grid">
+      <div></div>
+      <button class="btn-nav" id="btn-F" data-cmd="F" data-label="MAJU">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>MAJU
+      </button>
+      <div></div>
+
+      <button class="btn-nav" id="btn-L" data-cmd="L" data-label="BELOK KIRI">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>KIRI
+      </button>
+      <button class="btn-stop" id="btn-stop">STOP</button>
+      <button class="btn-nav" id="btn-R" data-cmd="R" data-label="BELOK KANAN">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>KANAN
+      </button>
+
+      <div></div>
+      <button class="btn-nav" id="btn-B" data-cmd="B" data-label="MUNDUR">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>MUNDUR
+      </button>
+      <div></div>
+    </div>
+
+    <!-- Kanan: lengan, capit, gear -->
+    <div class="gb-panel">
+      <div class="gb-head">
+        <span>GERAK &middot; <span class="panel-sub" id="nav-status">STANDBY</span></span>
+        <span>AKTUATOR &middot; <span class="panel-sub" id="servo-status">READY</span></span>
+      </div>
+
+      <div class="module-box">
+        <div class="module-label">
+          <span class="nama">LENGAN <span class="sl-hint">&#9664; turun &middot; naik &#9654;</span></span>
+          <span class="sl-val" id="val-lengan">--%</span>
+        </div>
+        <div class="sl-row">
+          <button class="btn-step turun" data-servo="lengan" data-step="-2" data-nama="TURUN"><b>&#9660;</b><small>TURUN</small></button>
+          <div class="slider lengan" id="sl-lengan" data-key="lengan" data-label="LENGAN">
+            <div class="sl-fill"></div><div class="sl-thumb"></div>
+          </div>
+          <button class="btn-step naik" data-servo="lengan" data-step="2" data-nama="NAIK"><b>&#9650;</b><small>NAIK</small></button>
+        </div>
+      </div>
+
+      <div class="module-box">
+        <div class="module-label">
+          <span class="nama">CAPIT <span class="sl-hint">&#9664; buka &middot; tutup &#9654;</span></span>
+          <span class="sl-val" id="val-capit">--%</span>
+        </div>
+        <div class="sl-row">
+          <button class="btn-step kendur" data-servo="capit" data-step="-2" data-nama="KENDUR"><b>&minus;</b><small>KENDUR</small></button>
+          <div class="slider capit" id="sl-capit" data-key="capit" data-label="CAPIT">
+            <div class="sl-fill"></div><div class="sl-thumb"></div>
+          </div>
+          <button class="btn-step kencang" data-servo="capit" data-step="2" data-nama="KENCANG"><b>+</b><small>KENCANG</small></button>
+        </div>
+      </div>
+
+      <div class="speed-row">
+        <span class="speed-label">GEAR</span>
+        <button class="btn-speed" id="spd-1" onclick="setSpeed('1')"><b>1</b><small>PELAN</small></button>
+        <button class="btn-speed" id="spd-2" onclick="setSpeed('2')"><b>2</b><small>SEDANG</small></button>
+        <button class="btn-speed" id="spd-3" onclick="setSpeed('3')"><b>3</b><small>CEPAT</small></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Semua permintaan ke robot diberi batas waktu. Kalau robot tidak menjawab,
+    // permintaan dibatalkan supaya tidak menumpuk dan perintah STOP tetap bisa lewat.
+    // =====================================================================
+    //  JALUR LEWAT FIREBASE (aturan QC GARUDA)
+    //  Dashboard TIDAK bicara langsung dengan ESP32:
+    //   - perintah ditulis ke  FB/kontrol  -> ESP32 membacanya dari Firebase
+    //   - status dibaca dari   FB/status   <- ESP32 menulisnya ke Firebase
+    //  Memakai Firebase milik tim (AAACLAN). Hotspot/checkpoint dikirim
+    //  robot ke Firebase panitia (team16) secara terpisah.
+    // =====================================================================
+    const FB = 'https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+    // ---- Tulis perintah (antri berurutan, yang belum terkirim digabung) ----
+    let antreKontrol = null, sibukKontrol = false;
+    function tulisKontrol(obj) {
+      if (kirimSDK) { kirimSDK(obj); return; }       // jalur cepat (WebSocket), urutan terjamin
+      antreKontrol = Object.assign(antreKontrol || {}, obj);
+      if (!sibukKontrol) kirimAntreKontrol();
+    }
+    function kirimAntreKontrol() {
+      if (!antreKontrol) { sibukKontrol = false; return; }
+      const isi = antreKontrol; antreKontrol = null; sibukKontrol = true;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      fetch(FB + '/kontrol.json', { method: 'PATCH', body: JSON.stringify(isi), signal: ctrl.signal })
+        .catch(() => {})
+        .finally(() => { clearTimeout(t); kirimAntreKontrol(); });
+    }
+
+    // ---- Baca status robot (Firebase mendorong perubahan ke halaman) ----
+    let statusRobot = null, upLama = null, waktuUbah = 0, esStatus = null;
+    function catatStatus() {
+      if (statusRobot && statusRobot.up !== upLama) {
+        // robot restart (waktu nyala mengecil) -> ambil lagi posisi servo dari robot
+        if (typeof upLama === 'number' && statusRobot.up < upLama && typeof lupakanPosisiServo === 'function') lupakanPosisiServo();
+        upLama = statusRobot.up; waktuUbah = Date.now();
+      }
+    }
+    function mulaiDengarStatus() {
+      const es = esStatus = new EventSource(FB + '/status.json');
+      const terima = (e, patch) => {
+        let p; try { p = JSON.parse(e.data); } catch (_) { return; }
+        if (!p) return;
+        if (p.path === '/') {
+          statusRobot = patch ? Object.assign(statusRobot || {}, p.data || {}) : (p.data || null);
+        } else if (statusRobot) {
+          const k = p.path.slice(1).split('/');
+          let o = statusRobot;
+          for (let i = 0; i < k.length - 1; i++) o = o[k[i]] = o[k[i]] || {};
+          o[k[k.length - 1]] = p.data;
+        }
+        catatStatus();
+      };
+      es.addEventListener('put', e => terima(e, false));
+      es.addEventListener('patch', e => terima(e, true));
+    }
+    mulaiDengarStatus();
+
+    // ---- JALUR CEPAT: Firebase SDK lewat WebSocket ----
+    // Satu sambungan terus terbuka, jadi perintah tidak perlu membuka
+    // sambungan HTTPS baru setiap kali. Kalau SDK gagal dimuat,
+    // dashboard otomatis tetap memakai jalur biasa (HTTPS) di atas.
+    let kirimSDK = null;
+    (async () => {
+      try {
+        const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+        const appMod = await import(V + 'firebase-app.js');
+        const dbMod  = await import(V + 'firebase-database.js');
+        const app = appMod.initializeApp({ databaseURL: FB, projectId: 'YOUR-PROJECT' });
+        const db = dbMod.getDatabase(app);
+        const refKontrol = dbMod.ref(db, 'kontrol');
+        dbMod.onValue(dbMod.ref(db, 'status'), snap => {
+          const v = snap.val();
+          if (!v) return;
+          statusRobot = v;
+          catatStatus();
+        });
+        kirimSDK = (obj) => { dbMod.update(refKontrol, obj).catch(() => {}); };
+        if (esStatus) { esStatus.close(); esStatus = null; }
+        console.log('Firebase: jalur cepat (WebSocket) aktif');
+      } catch (e) {
+        console.log('Firebase: jalur cepat gagal, pakai HTTPS biasa', e);
+      }
+    })();
+    // Robot dianggap tersambung kalau statusnya berubah dalam 8 detik terakhir
+    // (8 detik: robot bergantian mengirim ke Firebase tim dan panitia)
+    const robotOnline = () => statusRobot && Date.now() - waktuUbah < 8000;
+
+    // Posisi servo yang terakhir DIMINTA dari HP. Status dari robot datang
+    // terlambat (lewat internet), jadi selama 5 detik setelah slider/tombol
+    // dipakai, angka di HP memakai nilai ini, bukan nilai lama dari robot.
+    const posMinta = { lengan: null, capit: null };
+    const waktuMinta = { lengan: 0, capit: 0 };
+    function mintaServo(key, nilai) {
+      posMinta[key] = nilai;
+      waktuMinta[key] = Date.now();
+      tulisKontrol(key === 'lengan' ? { l: nilai } : { c: nilai });
+    }
+    // Setelah HP pernah mengirim posisi, angka di HP SELALU memakai nilai kiriman HP
+    // (servo hanya digerakkan dari HP ini), jadi angka tidak bisa "loncat" karena
+    // status robot yang terlambat atau dibulatkan. Nilai dari robot hanya dipakai
+    // saat awal dibuka, atau setelah robot restart / keluar kalibrasi.
+    function posisiServo(key) {
+      if (posMinta[key] !== null) return posMinta[key];
+      return statusRobot && typeof statusRobot[key] === 'number' ? statusRobot[key] : 50;
+    }
+    function lupakanPosisiServo() { posMinta.lengan = posMinta.capit = null; }
+
+    const balas = (teks) => Promise.resolve(new Response(String(teks)));
+    const tunda = (ms) => new Promise(r => setTimeout(r, ms));
+
+    // Pengganti alamat lama (/aksi, /servo, /data, ...) -> Firebase
+    function ambil(url) {
+      const u = new URL(url, 'http://robot/');
+      const q = (k) => u.searchParams.get(k);
+      const has = (k) => u.searchParams.has(k);
+      const sekarang = Date.now();
+      switch (u.pathname) {
+        case '/aksi': {
+          const c = q('perintah');
+          if ('FBLRS'.includes(c)) tulisKontrol({ m: c + ',' + sekarang });
+          else if ('123'.includes(c)) tulisKontrol({ g: +c });
+          return balas('OK');
+        }
+        case '/servo':
+          if (has('lengan')) mintaServo('lengan', +q('lengan'));
+          if (has('capit'))  mintaServo('capit',  +q('capit'));
+          return balas('OK');
+        case '/servostep': {
+          const key = has('lengan') ? 'lengan' : 'capit';
+          const baru = Math.max(0, Math.min(100, posisiServo(key) + Number(q(key))));
+          mintaServo(key, baru);
+          return balas(baru);
+        }
+        case '/settime':
+          tulisKontrol({ j: [q('y'), q('m'), q('d'), q('h'), q('i'), q('s'), sekarang].join(',') });
+          return balas('Time Updated');
+        case '/data':
+          if (!robotOnline()) return Promise.reject(new Error('robot offline'));
+          // angka servo memakai posisi yang baru diminta (bukan nilai lama robot)
+          return balas(JSON.stringify(Object.assign({}, statusRobot,
+                       { lengan: posisiServo('lengan'), capit: posisiServo('capit') })));
+        case '/log':
+          return statusRobot ? balas(String(statusRobot.log || '')) : Promise.reject(new Error('offline'));
+        case '/sdulang':
+          tulisKontrol({ sd: sekarang });
+          return tunda(2500).then(() => balas(statusRobot && statusRobot.sd === 'OK' ? 'OK' : 'GAGAL'));
+        case '/kal':
+          if (has('mode')) { tulisKontrol({ km: q('mode') + ',' + sekarang }); lupakanPosisiServo(); }
+          if (has('lengan')) tulisKontrol({ kl: +q('lengan') });
+          if (has('capit'))  tulisKontrol({ kc: +q('capit') });
+          return balas('OK');
+        case '/kalinfo':
+          return statusRobot && statusRobot.kal ? balas(JSON.stringify(statusRobot.kal)) : Promise.reject(new Error('offline'));
+        case '/kalsimpan':
+          tulisKontrol({ ks: q('jenis') + ',' + q('sudut') + ',' + sekarang });
+          return tunda(1800).then(() => balas('OK'));
+        case '/kalreset':
+          tulisKontrol({ kr: sekarang });
+          return tunda(1800).then(() => balas('OK'));
+      }
+      return Promise.reject(new Error('alamat tidak dikenal'));
+    }
+
+    // Saat halaman dibuka: pastikan robot berhenti
+    tulisKontrol({ m: 'S,' + Date.now() });
+
+    function kirim(cmd) {
+      ambil('/aksi?perintah=' + cmd, 1000).catch(() => {});
+    }
+
+    // ===== NAVIGASI =====
+    // Hanya SATU tombol arah yang boleh aktif. Jari lain yang ikut
+    // menyentuh tombol arah sebelahnya akan diabaikan.
+    let ulangNav = null;
+    let navPointer = null;
+
+    function navCmd(cmd, label) {
+      clearInterval(ulangNav);
+      kirim(cmd);
+      if (cmd !== 'S') {
+        // kirim ulang selama ditahan, supaya pengaman di ESP32 tidak menghentikan motor
+        ulangNav = setInterval(() => kirim(cmd), 300);   // lewat Firebase: tiap 0,3 detik
+      }
+      const st = document.getElementById('nav-status');
+      st.innerText = label;
+      st.classList.toggle('live', cmd !== 'S');
+      ['F','B','L','R'].forEach(k =>
+        document.getElementById('btn-' + k).classList.toggle('pressed', k === cmd));
+    }
+
+    document.querySelectorAll('.btn-nav').forEach(btn => {
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (navPointer !== null) return;          // sudah ada tombol arah yang ditekan
+        navPointer = e.pointerId;
+        btn.setPointerCapture(e.pointerId);       // jari bergeser tidak pindah ke tombol lain
+        navCmd(btn.dataset.cmd, btn.dataset.label);
+      });
+      const lepas = e => {
+        if (e.pointerId !== navPointer) return;
+        navPointer = null;
+        navCmd('S', 'STANDBY');
+      };
+      btn.addEventListener('pointerup', lepas);
+      btn.addEventListener('pointercancel', lepas);
+    });
+
+    document.getElementById('btn-stop').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      navPointer = null;
+      navCmd('S', 'STOP');
+    });
+
+    // Kalau HP pindah aplikasi / layar mati / ada notifikasi saat tombol ditahan:
+    // robot langsung berhenti dan semua tombol dilepas.
+    const daftarLepas = [];
+    function lepasSemua() {
+      if (navPointer !== null || ulangNav) { navPointer = null; navCmd('S', 'STANDBY'); }
+      daftarLepas.forEach(f => f());
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) lepasSemua(); });
+    window.addEventListener('blur', lepasSemua);
+
+    // ===== LENGAN & CAPIT (slider) =====
+    // Nilai 0-100 dikirim ke ESP32, ESP32 yang menggerakkan servo dengan halus.
+    // lengan: 0 = TURUN, 100 = NAIK      capit: 0 = BUKA, 100 = TUTUP
+    const slider = {};
+
+    function buatSlider(el) {
+      const key = el.dataset.key;
+      const fill = el.querySelector('.sl-fill');
+      const thumb = el.querySelector('.sl-thumb');
+      const label = document.getElementById('val-' + key);
+      const st = { nilai: null, aktif: null, terakhirKirim: 0, tunda: null, terakhirSentuh: 0 };
+
+      // Slider menyamping: kiri = 0%, kanan = 100%
+      //   lengan: kiri TURUN -> kanan NAIK     capit: kiri BUKA -> kanan TUTUP
+      function gambar(v) {
+        const w = el.clientWidth, t = 34;
+        const x = t / 2 + (w - t) * v / 100;
+        thumb.style.left = x + 'px';
+        fill.style.right = (w - x) + 'px';
+        label.innerText = v + '%';
+      }
+
+      // Hanya 1 perintah "di jalan" pada satu waktu. Kalau slider digeser
+      // cepat, nilai di tengah dilewati dan yang dikirim selalu nilai TERBARU,
+      // jadi perintah tidak menumpuk (penyebab respon lambat).
+      st.sibuk = false; st.antri = null;
+      function kirimNilai(v, log) {
+        if (st.sibuk) { st.antri = { v, log: log || (st.antri && st.antri.log) }; return; }
+        st.sibuk = true;
+        st.terakhirKirim = Date.now();
+        ambil('/servo?' + key + '=' + v + (log ? '&log=1' : ''))
+          .catch(() => {})
+          .finally(() => {
+            st.sibuk = false;
+            if (st.antri) { const a = st.antri; st.antri = null; kirimNilai(a.v, a.log); }
+          });
+      }
+
+      function setDariSentuh(e) {
+        const r = el.getBoundingClientRect(), t = 34;
+        let p = (e.clientX - r.left - t / 2) / (r.width - t) * 100;
+        const v = Math.round(Math.max(0, Math.min(100, p)));
+        st.terakhirSentuh = Date.now();
+        if (v === st.nilai) return;
+        st.nilai = v;
+        gambar(v);
+        document.getElementById('servo-status').innerText = el.dataset.label + ' ' + v + '%';
+        kirimNilai(v, false);
+      }
+
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (st.aktif !== null) return;
+        st.aktif = e.pointerId;
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('aktif');
+        setDariSentuh(e);
+      });
+      el.addEventListener('pointermove', e => {
+        if (e.pointerId === st.aktif) setDariSentuh(e);
+      });
+      const lepas = e => {
+        if (e.pointerId !== st.aktif) return;
+        st.aktif = null;
+        el.classList.remove('aktif');
+        clearTimeout(st.tunda);
+        if (st.nilai !== null) kirimNilai(st.nilai, true);   // nilai akhir + catat ke log
+        document.getElementById('servo-status').innerText = 'READY';
+      };
+      el.addEventListener('pointerup', lepas);
+      el.addEventListener('pointercancel', lepas);
+      daftarLepas.push(() => { if (st.aktif !== null) lepas({ pointerId: st.aktif }); });
+
+      // Samakan posisi slider dengan ESP32 (saat halaman dibuka)
+      st.sinkron = v => {
+        if (typeof v !== 'number' || st.aktif !== null) return;
+        if (Date.now() - st.terakhirSentuh < 1500) return;
+        if (v !== st.nilai) { st.nilai = v; gambar(v); }
+      };
+      window.addEventListener('resize', () => { if (st.nilai !== null) gambar(st.nilai); });
+      // Update tampilan slider tanpa mengirim perintah (dipakai tombol kencang/kendur)
+      st.tampil = v => { st.nilai = v; st.terakhirSentuh = Date.now(); gambar(v); };
+      slider[key] = st;
+    }
+
+    document.querySelectorAll('.slider').forEach(buatSlider);
+
+    // ===== TOMBOL HALUS: NAIK/TURUN LENGAN & KENCANG/KENDUR CAPIT =====
+    // Tekan sekali = 2 derajat. Tahan = terus berulang (pelan).
+    const stepSibuk = {};
+    function langkahServo(servo, d, nama) {
+      if (stepSibuk[servo]) return;    // tunggu perintah sebelumnya selesai
+      stepSibuk[servo] = true;
+      ambil('/servostep?' + servo + '=' + d).then(r => r.text()).then(t => {
+        const v = parseInt(t);
+        if (!isNaN(v)) slider[servo].tampil(v);
+        document.getElementById('servo-status').innerText = nama + ' ' + v + '%';
+      }).catch(() => {}).finally(() => { stepSibuk[servo] = false; });
+    }
+    document.querySelectorAll('.btn-step').forEach(btn => {
+      let ulang = null, aktif = null;
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (aktif !== null) return;
+        aktif = e.pointerId;
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('tekan');
+        const d = parseInt(btn.dataset.step), sv = btn.dataset.servo, nm = btn.dataset.nama;
+        langkahServo(sv, d, nm);
+        ulang = setInterval(() => langkahServo(sv, d, nm), 200);
+      });
+      const lepas = e => {
+        if (e.pointerId !== aktif) return;
+        aktif = null;
+        clearInterval(ulang);
+        btn.classList.remove('tekan');
+        setTimeout(() => document.getElementById('servo-status').innerText = 'READY', 800);
+      };
+      btn.addEventListener('pointerup', lepas);
+      btn.addEventListener('pointercancel', lepas);
+      daftarLepas.push(() => { if (aktif !== null) lepas({ pointerId: aktif }); });
+    });
+
+    // ===== KECEPATAN =====
+    function setSpeed(level) {
+      kirim(level);
+      ['1','2','3'].forEach(k =>
+        document.getElementById('spd-' + k).classList.toggle('active', k === level));
+    }
+
+    // Matikan menu tekan-lama di HP
+    document.addEventListener('contextmenu', e => e.preventDefault());
+
+    // ===== KALIBRASI SERVO =====
+    const kalTunda = {}, kalKirim = {};
+
+    function tampilBatas(d) {
+      ['lnaik', 'lturun', 'cbuka', 'ctutup', 'lawal', 'cawal'].forEach(k =>
+        document.getElementById('kn-' + k).innerText = d[k]);
+    }
+
+    function setKal(servo, sudut, kirimSekarang) {
+      sudut = Math.max(0, Math.min(180, Math.round(sudut)));
+      document.getElementById('kr-' + servo).value = sudut;
+      document.getElementById('kd-' + servo).innerHTML = sudut + '&deg;';
+      // kirim maksimal tiap 80 ms
+      clearTimeout(kalTunda[servo]);
+      const kirim = () => { ambil('/kal?' + servo + '=' + sudut).catch(() => {}); kalKirim[servo] = Date.now(); };
+      const jeda = Date.now() - (kalKirim[servo] || 0);
+      if (kirimSekarang || jeda >= 80) kirim();
+      else kalTunda[servo] = setTimeout(kirim, 80 - jeda);
+    }
+
+    function geserKal(servo, arah) {
+      setKal(servo, parseInt(document.getElementById('kr-' + servo).value) + arah, true);
+    }
+
+    ['lengan', 'capit'].forEach(servo => {
+      document.getElementById('kr-' + servo).addEventListener('input', e => setKal(servo, e.target.value, false));
+    });
+
+    // Tombol KALIBRASI harus ditekan-tahan 1 detik (supaya tidak tersentuh saat lomba)
+    (function () {
+      const b = document.getElementById('btn-kal');
+      let timer = null;
+      const batal = () => { clearTimeout(timer); timer = null; b.classList.remove('tahan'); };
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        b.classList.add('tahan');
+        timer = setTimeout(() => { batal(); bukaKal(); }, 1000);
+      });
+      b.addEventListener('pointerup', batal);
+      b.addEventListener('pointerleave', batal);
+      b.addEventListener('pointercancel', batal);
+      b.addEventListener('click', () => { if (!b.classList.contains('tahan')) showToast('Tahan 1 detik untuk kalibrasi'); });
+    })();
+
+    function bukaKal() {
+      ambil('/kal?mode=1').catch(() => {});
+      ambil('/kalinfo').then(r => r.json()).then(d => {
+        tampilBatas(d);
+        ['lengan', 'capit'].forEach(servo => {
+          document.getElementById('kr-' + servo).value = d[servo];
+          document.getElementById('kd-' + servo).innerHTML = d[servo] + '&deg;';
+        });
+      }).catch(() => {});
+      document.getElementById('kal-box').classList.add('show');
+    }
+
+    function tutupKal() {
+      ambil('/kal?mode=0').catch(() => {});
+      document.getElementById('kal-box').classList.remove('show');
+    }
+
+    function simpanKal(jenis, servo) {
+      const sudut = document.getElementById('kr-' + servo).value;
+      ambil('/kalsimpan?jenis=' + jenis + '&sudut=' + sudut)
+        .then(() => ambil('/kalinfo')).then(r => r.json())
+        .then(d => { tampilBatas(d); showToast((jenis.endsWith('awal') ? 'Posisi awal' : 'Batas ' + jenis.toUpperCase()) + ' = ' + sudut + '\u00B0 tersimpan'); })
+        .catch(() => showToast('Gagal menyimpan'));
+    }
+
+    function resetKal() {
+      ambil('/kalreset').then(() => ambil('/kalinfo')).then(r => r.json())
+        .then(d => { tampilBatas(d); showToast('Batas kembali ke awal'); }).catch(() => {});
+    }
+
+    // ===== STATUS FIREBASE =====
+    // fb: 0 = MATI, 1 = TIDAK ADA WIFI, 2 = TERKIRIM, 3 = GAGAL, 4 = MENUNGGU
+    function tampilFB(d) {
+      const el = document.getElementById('fb');
+      let teks = '--', kelas = '';
+      if (d.fb === 0)      { teks = 'MATI'; }
+      else if (d.fb === 1) { teks = 'NO WIFI'; kelas = 'err'; }
+      else if (d.fb === 4) { teks = 'MENUNGGU'; kelas = 'warn'; }
+      else if (d.fb === 2) {
+        teks = 'OK ' + d.fbdetik + 's';
+        kelas = d.fbdetik > 15 ? 'warn' : 'ok';   // lama tidak terkirim = kuning
+      }
+      else if (d.fb === 3) { teks = 'GAGAL' + (d.fbkode ? ' ' + d.fbkode : ''); kelas = 'err'; }
+      el.innerText = teks;
+      el.className = 'fb-val ' + kelas;
+
+      // Checkpoint: -- belum panas | PANAS = terdeteksi, belum masuk FB | ✓ = sudah masuk FB
+      const cp = document.getElementById('cp');
+      if (d.cp === 1)       { cp.innerText = 'CP \u2713'; cp.className = 'fb-val ok'; }
+      else if (d.hot === 1) { cp.innerText = 'CP PANAS'; cp.className = 'fb-val warn'; }
+      else                  { cp.innerText = 'CP --';    cp.className = 'fb-val'; }
+    }
+
+    // ===== GRAFIK SUHU (realtime, 60 detik terakhir) =====
+    const riwayatSuhu = [];        // nilai suhu tiap detik
+    const MAKS_TITIK = 60;
+
+    function tambahSuhu(v) {
+      riwayatSuhu.push(v);
+      if (riwayatSuhu.length > MAKS_TITIK) riwayatSuhu.shift();
+      gambarSpark();
+      if (document.getElementById('grafik-box').classList.contains('show')) gambarGrafik();
+    }
+
+    // Batas bawah/atas grafik: menyesuaikan data, minimal rentang 1 derajat
+    function rentang() {
+      let lo = Math.min(...riwayatSuhu), hi = Math.max(...riwayatSuhu);
+      if (hi - lo < 1) { const t = (hi + lo) / 2; lo = t - 0.5; hi = t + 0.5; }
+      const pad = (hi - lo) * 0.1;
+      return [lo - pad, hi + pad];
+    }
+
+    function gambarSpark() {
+      const garis = document.getElementById('spark-line');
+      if (riwayatSuhu.length < 2) { garis.setAttribute('points', ''); return; }
+      const [lo, hi] = rentang(), n = MAKS_TITIK - 1, mulai = MAKS_TITIK - riwayatSuhu.length;
+      garis.setAttribute('points', riwayatSuhu.map((v, i) =>
+        ((mulai + i) / n * 70).toFixed(1) + ',' + (2 + 18 * (1 - (v - lo) / (hi - lo))).toFixed(1)).join(' '));
+    }
+
+    function gambarGrafik() {
+      const svg = document.getElementById('g-svg');
+      const n = riwayatSuhu.length;
+      if (n === 0) {
+        svg.innerHTML = '<text x="350" y="120" text-anchor="middle" font-size="14" fill="#94a3b8">Menunggu data suhu...</text>';
+        return;
+      }
+      const [lo, hi] = rentang();
+      const X0 = 48, X1 = 690, Y0 = 10, Y1 = 210;
+      const x = i => X0 + (X1 - X0) * i / (MAKS_TITIK - 1);
+      const y = v => Y0 + (Y1 - Y0) * (1 - (v - lo) / (hi - lo));
+      let h = '';
+      for (let k = 0; k <= 4; k++) {               // garis bantu + angka suhu
+        const v = lo + (hi - lo) * k / 4, yy = y(v).toFixed(1);
+        h += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + yy + '" y2="' + yy + '" stroke="#1e293b"/>';
+        h += '<text x="' + (X0 - 6) + '" y="' + (+yy + 4) + '" text-anchor="end" font-size="11" fill="#94a3b8">' + v.toFixed(1) + '</text>';
+      }
+      ['-60s', '-45s', '-30s', '-15s', 'sekarang'].forEach((t, k) => {
+        const anchor = k === 0 ? 'start' : (k === 4 ? 'end' : 'middle');   // label ujung tidak terpotong
+        h += '<text x="' + x(k * 59 / 4).toFixed(0) + '" y="230" text-anchor="' + anchor + '" font-size="11" fill="#94a3b8">' + t + '</text>';
+      });
+      const mulai = MAKS_TITIK - n;
+      const pts = riwayatSuhu.map((v, i) => x(mulai + i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+      h += '<polyline points="' + pts + '" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      h += '<circle cx="' + x(MAKS_TITIK - 1).toFixed(1) + '" cy="' + y(riwayatSuhu[n - 1]).toFixed(1) + '" r="5" fill="#34d399"/>';
+      svg.innerHTML = h;
+
+      const rata = riwayatSuhu.reduce((a, b) => a + b, 0) / n;
+      document.getElementById('g-now').innerText = riwayatSuhu[n - 1].toFixed(1) + '°C';
+      document.getElementById('g-min').innerText = Math.min(...riwayatSuhu).toFixed(1);
+      document.getElementById('g-max').innerText = Math.max(...riwayatSuhu).toFixed(1);
+      document.getElementById('g-avg').innerText = rata.toFixed(1);
+    }
+
+    function bukaGrafik() {
+      document.getElementById('grafik-box').classList.add('show');
+      gambarGrafik();
+    }
+    function tutupGrafik() {
+      document.getElementById('grafik-box').classList.remove('show');
+    }
+    document.getElementById('btn-suhu').addEventListener('click', bukaGrafik);
+
+    // ===== SD CARD & LOG =====
+    let ulangLog = null;
+
+    function tampilSD(status) {
+      ['sd', 'sd2'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerText = status === 'OK' ? 'OK' : (status === 'GAGAL' ? 'GAGAL' : '--');
+        el.className = 'sd-val ' + (status === 'OK' ? 'ok' : (status === 'GAGAL' ? 'err' : ''));
+      });
+    }
+
+    function muatLog() {
+      ambil('/log').then(r => r.text()).then(t => {
+        const baris = t.trim().split('\n').filter(x => x);
+        const list = document.getElementById('log-list');
+        list.innerHTML = '';
+        if (baris.length === 0) { list.innerText = 'Belum ada log.'; return; }
+        baris.forEach(b => {
+          const d = document.createElement('div');
+          d.textContent = b;
+          list.appendChild(d);
+        });
+      }).catch(() => {});
+    }
+
+    function bukaLog() {
+      document.getElementById('log-box').classList.add('show');
+      muatLog();
+      ulangLog = setInterval(muatLog, 1000);   // update otomatis tiap detik
+    }
+
+    function tutupLog() {
+      document.getElementById('log-box').classList.remove('show');
+      clearInterval(ulangLog);
+    }
+
+    // Hapus WiFi tersimpan di robot -> robot restart & membuka AAACLAN-SETUP
+    function gantiWifiRobot() {
+      if (!confirm('Robot akan menghapus WiFi tersimpan lalu restart.\n' +
+                   'Setelah itu sambungkan HP ke WiFi AAACLAN-SETUP (sandi 8karakter) ' +
+                   'untuk memilih hotspot baru.\n\nLanjutkan?')) return;
+      tulisKontrol({ wr: Date.now() });
+      showToast('Perintah ganti WiFi dikirim. Tunggu AAACLAN-SETUP muncul.');
+    }
+
+    function sdUlang() {
+      showToast('Mencoba SD card...');
+      ambil('/sdulang').then(r => r.text()).then(t => {
+        tampilSD(t);
+        showToast(t === 'OK' ? 'SD Card Tersambung!' : 'SD Card Masih Gagal');
+        muatLog();
+      }).catch(() => {});
+    }
+
+    // ===== WAKTU & SUHU =====
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function syncWaktu(manual = false) {
+      const now = new Date();
+      const url = `/settime?y=${now.getFullYear()}&m=${now.getMonth() + 1}&d=${now.getDate()}&h=${now.getHours()}&i=${now.getMinutes()}&s=${now.getSeconds()}`;
+      ambil(url).then(() => {
+        if (manual) showToast('Jam Berhasil Disinkronkan!');
+      }).catch(() => {});
+    }
+
+    // Cek apakah format waktu dari RTC masuk akal
+    function waktuValid(w) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(w || '');
+      if (!m) return false;
+      const [d, bl, th, j, mn, dt] = m.slice(1).map(Number);
+      return d >= 1 && d <= 31 && bl >= 1 && bl <= 12 && th >= 2020 && th <= 2099 &&
+             j <= 23 && mn <= 59 && dt <= 59;
+    }
+
+    function setKoneksi(online) {
+      document.body.classList.toggle('putus', !online);
+      document.getElementById('dot').className = 'status-dot ' + (online ? 'online' : 'offline');
+      const c = document.getElementById('conn');
+      c.innerText = online ? 'TERHUBUNG' : 'TERPUTUS';
+      c.style.color = online ? '#34d399' : '#f87171';
+    }
+
+    let dataSibuk = false, gagalBeruntun = 0;
+    setInterval(function() {
+      if (dataSibuk) return;          // permintaan sebelumnya belum selesai
+      dataSibuk = true;
+      ambil('/data', 1500)
+        .then(r => r.json())
+        .then(data => {
+          gagalBeruntun = 0;
+          setKoneksi(true);
+          tampilSD(data.sd);
+          tampilFB(data);
+          slider.lengan.sinkron(data.lengan);
+          slider.capit.sinkron(data.capit);
+          const nf = (data.file && data.file !== '-') ? '#' + data.file : '#---';
+          document.getElementById('file').innerText = nf;
+          document.getElementById('file2').innerText = nf;
+          const suhuEl = document.getElementById('suhu');
+          const s = parseFloat(data.suhu);
+          if (isNaN(s)) {
+            suhuEl.innerText = 'Cek Sensor';
+            suhuEl.classList.add('val-warn');
+          } else {
+            suhuEl.innerHTML = s.toFixed(1) + ' &deg;C';
+            suhuEl.classList.toggle('val-warn', s > 38.0);
+            tambahSuhu(s);
+          }
+          const waktuEl = document.getElementById('waktu');
+          if (waktuValid(data.waktu)) {
+            waktuEl.innerText = data.waktu;
+            waktuEl.classList.remove('val-warn');
+          } else {
+            waktuEl.innerText = 'Cek RTC';
+            waktuEl.classList.add('val-warn');
+          }
+        })
+        .catch(() => {
+          // 2 kali gagal berturut-turut (sekitar 2-3 detik) = dianggap terputus
+          if (++gagalBeruntun >= 2) { setKoneksi(false); tampilSD(''); tampilFB({}); }
+        })
+        .finally(() => { dataSibuk = false; });
+    }, 1000);
+
+    // Tombol layar penuh (sekalian kunci layar ke landscape kalau HP mendukung)
+    document.getElementById('btn-full').addEventListener('click', () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        (el.requestFullscreen ? el.requestFullscreen() : Promise.reject())
+          .then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} })
+          .catch(() => showToast('Layar penuh tidak didukung browser ini'));
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    window.onload = function() {
+      ambil('/kal?mode=0').catch(() => {});   // pastikan mode kalibrasi tidak tertinggal
+      syncWaktu(false);
+      setSpeed('2');   // samakan tampilan dengan kecepatan awal di ESP32
+    };
+  </script>
+
+</body>
+</html>
